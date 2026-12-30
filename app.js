@@ -3,9 +3,9 @@ if (process.env.NODE_ENV != "production") {
 }
 const express = require("express");
 const app = express();
-const Listing = require("./models/listing.js"); 
+const Listing = require("./models/listing.js");
 const mongoose = require("mongoose");
-const dbUrl = process.env.ATLASDB_URL;
+const dbUrl = process.env.ATLASDB_URL || "mongodb://127.0.0.1:27017/wanderlust";
 
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
@@ -36,20 +36,19 @@ app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 
 const store = new MongoStore({
-  mongoUrl:dbUrl,
-  crypto:{
-    secret:process.env.SECRET,
+  mongoUrl: dbUrl,
+  crypto: {
+    secret: process.env.SECRET,
   },
-  touchAfter:24 * 3600,
-
+  touchAfter: 24 * 3600,
 });
-store.on("error",(err)=>{
-  console.log("ERROR IN MONGO SESSION store",err);
-})
+store.on("error", (err) => {
+  console.log("ERROR IN MONGO SESSION store", err);
+});
 //sessions:
 const sessionOptions = {
   store,
-  secret:process.env.SECRET,
+  secret: process.env.SECRET,
   resave: false,
   saveUninitialized: true,
   cookie: {
@@ -68,16 +67,21 @@ const userRouter = require("./routes/user.js");
 
 //set up
 async function main() {
-  await mongoose.connect(dbUrl);
+  try {
+    await mongoose.connect(dbUrl);
+
+    console.log("MongoDB Atlas connected successfully");
+
+    app.listen(8080, () => {
+      console.log("Server listening on port 8080");
+    });
+  } catch (err) {
+    console.error("MongoDB connection failed:", err.message);
+    process.exit(1);
+  }
 }
-//starting db:
-main()
-  .then(() => {
-    console.log("DB connected");
-  })
-  .catch((err) => {
-    console.log(err);
-  });
+
+main();
 
 //Middlewares for authenticate
 app.use(session(sessionOptions));

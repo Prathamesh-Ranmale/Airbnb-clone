@@ -1,7 +1,16 @@
 const Listing = require("../models/listing.js");
 
 module.exports.index = async (req, res) => {
-  const allListings = await Listing.find({});
+  const searchTerm = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const escapedSearchTerm = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const filter = searchTerm
+    ? {
+        $or: ["title", "location", "country"].map((field) => ({
+          [field]: { $regex: escapedSearchTerm, $options: "i" },
+        })),
+      }
+    : {};
+  const allListings = await Listing.find(filter);
   res.render("listings/index.ejs", { allListings });
 };
 module.exports.renderNewForm = (req, res) => {
